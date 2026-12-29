@@ -1,0 +1,28 @@
+# Build artifacts
+*.so
+*.dylib
+*.dll
+*.wasm
+*.h
+target/
+build/
+dist/
+*.egg-info/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Node
+node_modules/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+.env
+.env.*
+!.env.example

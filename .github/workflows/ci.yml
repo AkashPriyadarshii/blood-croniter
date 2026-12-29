@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            lib_name: libcroniter.so
+          - os: macos-latest
+            lib_name: libcroniter.dylib
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Blood compiler
+        # Uses tagged release v0.1.1; replace with commit SHA pin after upstream release freeze.
+        uses: AkashPriyadarshii/setup-blood@v0.1.1
+
+      - name: Build native cdylib and C header
+        run: |
+          blood build croniter --release --emit cdylib --emit-header croniter.h -o "${{ matrix.lib_name }}"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Python unit tests
+        env:
+          BLOOD_CRONITER_LIB: ${{ github.workspace }}/${{ matrix.lib_name }}
+        run: |
+          python3 -m unittest discover -s tests -v
+
+      - name: Build WASM cdylib (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          blood build croniter --release --target wasm32-unknown-unknown --emit cdylib -o croniter.wasm
