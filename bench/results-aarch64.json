@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "date_utc": "2026-12-29T03:44:56Z",
+  "platform": {
+    "os": "Linux localhost 6.1.172-android14-11-o-gf87ad508a2ff #1 SMP PREEMPT Fri Nov 13 10:29:46 UTC 2026 aarch64 GNU/Linux",
+    "arch": "aarch64",
+    "cpu_count": 8,
+    "cpu_topology": "4x ARM Cortex-A720 (max 2.0 GHz) + 4x ARM Cortex-X4 (max 3.4 GHz)"
+  },
+  "versions": {
+    "blood": "blood 0.0.26 (#be87d287, store vintage #33f2e756)",
+    "python_bench_venv": "3.12.16",
+    "python_system": "3.14.10",
+    "node": "v26.15.1",
+    "croniter": "8.0.1",
+    "fast_croniter": "0.2.0"
+  },
+  "workload": {
+    "expressions": [
+      "*/5 * * * *",
+      "0 9-17 * * 1-5",
+      "15,45 */2 1,15 * *",
+      "0 0 1 1 *"
+    ],
+    "expected_next_epoch": [
+      1700000100,
+      1700038800,
+      1700007300,
+      1704067200
+    ],
+    "base_epoch": 1700000000,
+    "iterations_per_expression": 5000,
+    "total_calls_per_pass": 20000,
+    "warmup_calls": 400,
+    "passes": 3,
+    "gc_policy": {
+      "python": "gc.collect() before each pass, gc.disable() during timed loop",
+      "node": "globalThis.gc() before each pass (--expose-gc); V8 GC active during timed loop"
+    },
+    "parity_verified": true
+  },
+  "commands": {
+    "venv_setup": "uv venv /tmp/bench-cron-venv && uv pip install --python /tmp/bench-cron-venv/bin/python croniter fast-croniter",
+    "python_bench": "/tmp/bench-cron-venv/bin/python scratch/bench_python.py scratch/python_results.json",
+    "wasm_bench": "node --expose-gc scratch/bench_wasm.mjs scratch/wasm_results.json"
+  },
+  "results": {
+    "croniter": {
+      "name": "croniter",
+      "language": "Pure Python",
+      "version": "8.0.1",
+      "runtime_deps": [
+        "python-dateutil",
+        "tzdata"
+      ],
+      "api": "croniter(expr, base_epoch).get_next()",
+      "passes_ms": [
+        834.869,
+        811.723,
+        812.27
+      ],
+      "min_ms": 811.723,
+      "median_ms": 812.27,
+      "max_ms": 834.869,
+      "ops_per_sec_median": 24622.4,
+      "ops_per_sec_min": 24638.9,
+      "speedup_vs_croniter_median": 1.0,
+      "speedup_vs_croniter_min": 1.0
+    },
+    "fast-croniter": {
+      "name": "fast-croniter",
+      "language": "Rust (PyO3)",
+      "version": "0.2.0",
+      "runtime_deps": [
+        "python-dateutil",
+        "compiled abi3 wheel"
+      ],
+      "api": "fast_croniter.croniter(expr, base_epoch).get_next()",
+      "passes_ms": [
+        56.394,
+        52.844,
+        52.958
+      ],
+      "min_ms": 52.844,
+      "median_ms": 52.958,
+      "max_ms": 56.394,
+      "ops_per_sec_median": 377661.1,
+      "ops_per_sec_min": 378470.8,
+      "speedup_vs_croniter_median": 15.34,
+      "speedup_vs_croniter_min": 15.36
+    },
+    "blood-croniter-native": {
+      "name": "blood-croniter (native)",
+      "language": "Pure Blood 0.0.26",
+      "version": "0.1.0",
+      "artifact": "libcroniter.so",
+      "artifact_bytes": 88752,
+      "runtime_deps": [],
+      "api": "blood_croniter.next(expr, base_epoch, lib=lib)",
+      "passes_ms": [
+        83.776,
+        84.532,
+        84.868
+      ],
+      "min_ms": 83.776,
+      "median_ms": 84.532,
+      "max_ms": 84.868,
+      "ops_per_sec_median": 236595.7,
+      "ops_per_sec_min": 238732.7,
+      "speedup_vs_croniter_median": 9.61,
+      "speedup_vs_croniter_min": 9.69
+    },
+    "blood-croniter-wasm": {
+      "name": "blood-croniter (WASM)",
+      "language": "Pure Blood 0.0.26 (wasm32-unknown-unknown)",
+      "version": "0.1.0",
+      "artifact": "croniter.wasm",
+      "artifact_bytes": 9547,
+      "runtime_deps": [],
+      "api": "loadCroniter('./croniter.wasm').next(expr, baseEpoch)",
+      "passes_ms": [
+        53.339,
+        47.598,
+        40.66
+      ],
+      "min_ms": 40.66,
+      "median_ms": 47.598,
+      "max_ms": 53.339,
+      "ops_per_sec_median": 420181.7,
+      "ops_per_sec_min": 491883,
+      "speedup_vs_croniter_median": 17.07,
+      "speedup_vs_croniter_min": 19.96
+    }
+  },
+  "not_measured": {
+    "cron-parser": "JS benchmark skipped; kept as TBD in README.md"
+  }
+}

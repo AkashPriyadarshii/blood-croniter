@@ -23,12 +23,17 @@
 
 ## Comparison
 
-| Engine | Implementation | Runtime Deps | Native / WASM | Throughput (`bench/benchmark.py`, 20k `next()` calls) |
-| --- | --- | --- | --- | --- |
-| `croniter` | Pure Python | `python-dateutil` | No / No | TBD (not installed on test host) |
-| `fast-croniter` | Rust (PyO3) | Compiled wheel | Native / No | TBD (not installed on test host) |
-| `cron-parser` | JavaScript | `luxon` | No / No | TBD (run `bench/benchmark.py`) |
-| **`blood-croniter`** | **Pure Blood `v0.0.26`** | **None** | **`87 KB` `.so` + `9.4 KB` `.wasm`** | **`185,187 ops/s` (`108.00 ms`, Linux `aarch64` `ctypes`)** |
+Measured on **2026-12-29** on Linux `aarch64` (`6.1.172-android14`, 4x Cortex-A720 up to 2.0 GHz + 4x Cortex-X4 up to 3.4 GHz), Python `3.12.16` (throwaway `uv` venv), Node `v26.15.1`, Blood `0.0.26`. Raw machine-readable output: [`bench/results-aarch64.json`](bench/results-aarch64.json).
+
+| Engine | Implementation | Runtime Deps | Native / WASM | Median (20k `next()` calls) | Throughput | vs `croniter` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `croniter` `8.0.1` | Pure Python | `python-dateutil`, `tzdata` | No / No | `812.27 ms` (min `811.72 ms`) | `24,622 ops/s` | `1.00x` |
+| `fast-croniter` `0.2.0` | Rust (PyO3) | `python-dateutil`, `abi3` wheel | Native / No | `52.96 ms` (min `52.84 ms`) | `377,661 ops/s` | `15.34x` |
+| `cron-parser` | JavaScript | `luxon` | No / No | TBD | TBD | TBD |
+| **`blood-croniter` (native)** | **Pure Blood `v0.0.26`** | **None** | **`87 KB` `.so` (`ctypes`)** | **`84.53 ms` (min `83.78 ms`)** | **`236,596 ops/s`** | **`9.61x`** |
+| **`blood-croniter` (WASM)** | **Pure Blood `v0.0.26`** | **None** | **`9.4 KB` `.wasm` (0 imports, Node ESM)** | **`47.60 ms` (min `40.66 ms`)** | **`420,182 ops/s`** | **`17.07x`** |
+
+Methodology: 4 expressions (`*/5 * * * *`, `0 9-17 * * 1-5`, `15,45 */2 1,15 * *`, `0 0 1 1 *`) from `base_epoch = 1700000000`, `5,000` iterations each (`20,000` `next()` calls per pass), `400` warmup calls, `3` passes. All four engines matched identically on every expression (`1700000100`, `1700038800`, `1700007300`, `1704067200`). Python passes ran `gc.collect()` before timing and disabled GC inside the timed loop; Node ran `globalThis.gc()` via `--expose-gc` before each pass (V8 GC remained active during the loop). `blood-croniter` native timings include per-call `ctypes` buffer allocation and ASCII encoding/decoding; WASM timings include per-call `blood_alloc`/`blood_free` and UTF-8 encode/decode in `npm/index.mjs`. Pass-to-pass spread on Node WASM (`53.34` -> `47.60` -> `40.66 ms`) reflects V8 tier-up during early passes.
 
 ## Supported Cron Syntax
 
