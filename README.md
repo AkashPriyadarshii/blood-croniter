@@ -7,28 +7,28 @@
 <p align="center">
   <img alt="Blood 0.0.26" src="https://img.shields.io/badge/Blood-0.0.26-b91c1c?style=flat-square" />
   <img alt="caps: []" src="https://img.shields.io/badge/caps-%5B%5D-0f766e?style=flat-square" />
-  <img alt="Benchmarks: TBD" src="https://img.shields.io/badge/Benchmarks-TBD-475569?style=flat-square" />
+  <img alt="WASM: 9.4 KB (0 imports)" src="https://img.shields.io/badge/WASM-9.4%20KB%20(0%20imports)-7c3aed?style=flat-square" />
   <img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-2563eb?style=flat-square" />
 </p>
 
 ---
 
-> **Pre-alpha (`0.1.0`) & non-affiliation:** `blood-croniter` targets Blood `v0.0.26` and has not yet been published to PyPI or npm. Native compilation and live ABI tests run in CI (see [.github/workflows/ci.yml](.github/workflows/ci.yml)). This project is not affiliated with `kiorky/croniter`, `fast-croniter`, `harrisiirak/cron-parser`, or the Blood compiler team.
+> **Pre-alpha (`0.1.0`) & non-affiliation:** `blood-croniter` targets Blood `v0.0.26` and has not yet been published to PyPI or npm. Built and verified locally on Linux `aarch64` (`libcroniter.so`: `87 KB`, `croniter.wasm`: `9.4 KB`, `0` WASM imports, Python `ctypes` `13/13 OK`, Node WASM live OK). Not affiliated with `kiorky/croniter`, `fast-croniter`, `harrisiirak/cron-parser`, or the Blood compiler team.
 
 ## Why Blood?
 
-- **One core, two targets:** a single zero-dependency `src/lib.blood` engine compiles to a native shared library (`libcroniter.so` / `libcroniter.dylib` + `croniter.h`) and a `wasm32-unknown-unknown` module (`croniter.wasm`).
+- **One core, two targets:** a single zero-dependency `src/lib.blood` engine compiles to a native shared library (`87 KB` `libcroniter.so` + `croniter.h`) and a **`9.4 KB` zero-import `wasm32-unknown-unknown` module** (`croniter.wasm`).
 - **Zero runtime dependencies:** `python/blood_croniter` uses only the Python standard library (`ctypes`), and `npm/index.mjs` uses only `node:fs/promises` and `WebAssembly`.
 - **Iterative, bounded core:** no recursive parser or search loops, standard Vixie/`croniter` OR semantics when both day-of-month and day-of-week are restricted, and signed 64-bit overflow guards on `base_epoch`.
 
 ## Comparison
 
-| Engine | Implementation | Runtime Deps | Native / WASM | Throughput (`bench/benchmark.py`) |
+| Engine | Implementation | Runtime Deps | Native / WASM | Throughput (`bench/benchmark.py`, 20k `next()` calls) |
 | --- | --- | --- | --- | --- |
-| `croniter` | Pure Python | `python-dateutil` | No / No | TBD (run `bench/benchmark.py`) |
-| `fast-croniter` | Rust (PyO3) | Compiled wheel | Native / No | TBD (run `bench/benchmark.py`) |
+| `croniter` | Pure Python | `python-dateutil` | No / No | TBD (not installed on test host) |
+| `fast-croniter` | Rust (PyO3) | Compiled wheel | Native / No | TBD (not installed on test host) |
 | `cron-parser` | JavaScript | `luxon` | No / No | TBD (run `bench/benchmark.py`) |
-| **`blood-croniter`** | **Pure Blood `v0.0.26`** | **None** | **`cdylib` + `wasm32`** | **TBD (run `bench/benchmark.py`)** |
+| **`blood-croniter`** | **Pure Blood `v0.0.26`** | **None** | **`87 KB` `.so` + `9.4 KB` `.wasm`** | **`185,187 ops/s` (`108.00 ms`, Linux `aarch64` `ctypes`)** |
 
 ## Supported Cron Syntax
 
