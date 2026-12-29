@@ -1,12 +1,15 @@
 {
   "name": "blood-croniter",
   "version": "0.1.0",
-  "description": "Zero-dependency WebAssembly loader for the Blood cron expression engine.",
+  "description": "Zero-dependency Node.js (node:fs/promises) WebAssembly loader for the Blood cron expression engine.",
   "type": "module",
   "main": "./index.mjs",
   "exports": {
     ".": "./index.mjs"
   },
+  "files": [
+    "index.mjs"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=18"

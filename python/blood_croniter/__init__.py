@@ -5,6 +5,7 @@ from __future__ import annotations
 import ctypes
 import os
 import sys
+import threading
 from pathlib import Path
 from typing import Optional
 
@@ -21,11 +22,14 @@ __all__ = [
     "prev",
 ]
 
+# (2^63 - 1) - (4-year horizon 126230400 + 60s minute rounding)
+_MAX_EPOCH = (2**63 - 1) - 126230460
+
 _ERROR_MESSAGES = {
     -1: "invalid cron expression",
     -2: "output buffer too small",
     -3: "no matching timestamp within 4-year search horizon",
-    -4: "invalid base epoch (must be >= 0)",
+    -4: f"invalid base epoch (must be in 0..={_MAX_EPOCH})",
 }
 
 
@@ -50,7 +54,7 @@ class NoMatchError(BloodCroniterError):
 
 
 class InvalidEpochError(BloodCroniterError, ValueError):
-    """Raised when base_epoch is negative (error code -4)."""
+    """Raised when base_epoch is outside [0, (2^63 - 1) - 126230460] (error code -4)."""
 
 
 def _default_lib_names() -> tuple[str, ...]:
@@ -62,10 +66,7 @@ def _default_lib_names() -> tuple[str, ...]:
 
 
 def _candidate_paths() -> list[Path]:
-    env_path = os.environ.get("BLOOD_CRONITER_LIB")
     candidates: list[Path] = []
-    if env_path:
-        candidates.append(Path(env_path))
     repo_root = Path(__file__).resolve().parent.parent.parent
     pkg_dir = Path(__file__).resolve().parent
     for base in (pkg_dir, repo_root, repo_root / "build", repo_root / "target"):
@@ -133,6 +134,7 @@ def _configure_library(lib: ctypes.CDLL) -> ctypes.CDLL:
 
 
 _CACHED_LIB: Optional[ctypes.CDLL] = None
+_LIB_LOCK = threading.Lock()
 
 
 def load_library(path: Optional[str | os.PathLike[str]] = None) -> ctypes.CDLL:
@@ -144,13 +146,26 @@ def load_library(path: Optional[str | os.PathLike[str]] = None) -> ctypes.CDLL:
             raise LibraryNotFoundError(f"{_build_hint()}\n(missing explicit path: {lib_path})")
         return _configure_library(ctypes.CDLL(str(lib_path)))
 
-    if _CACHED_LIB is not None:
-        return _CACHED_LIB
-
-    for candidate in _candidate_paths():
-        if candidate.is_file():
-            _CACHED_LIB = _configure_library(ctypes.CDLL(str(candidate)))
+    env_path = os.environ.get("BLOOD_CRONITER_LIB")
+    if env_path:
+        lib_path = Path(env_path)
+        if not lib_path.is_file():
+            raise LibraryNotFoundError(
+                f"{_build_hint()}\n(BLOOD_CRONITER_LIB does not exist: {lib_path})"
+            )
+        with _LIB_LOCK:
+            if _CACHED_LIB is None:
+                _CACHED_LIB = _configure_library(ctypes.CDLL(str(lib_path)))
             return _CACHED_LIB
+
+    with _LIB_LOCK:
+        if _CACHED_LIB is not None:
+            return _CACHED_LIB
+
+        for candidate in _candidate_paths():
+            if candidate.is_file():
+                _CACHED_LIB = _configure_library(ctypes.CDLL(str(candidate)))
+                return _CACHED_LIB
 
     raise LibraryNotFoundError(_build_hint())
 
@@ -163,19 +178,44 @@ def _encode_expr(expr: str) -> bytes:
 
 def is_valid(expr: str, *, lib: Optional[ctypes.CDLL] = None) -> bool:
     """Return True if ``expr`` is a valid 5-field standard cron expression."""
-    raw = _encode_expr(expr)
+    if not isinstance(expr, str):
+        raise TypeError(f"cron expression must be str, got {type(expr).__name__}")
+    try:
+        raw = _encode_expr(expr)
+    except UnicodeEncodeError:
+        return False
     handle = lib if lib is not None else load_library()
     rc = int(handle.cron_is_valid(raw, len(raw)))
     _check_trap(handle)
     return rc == 1
 
 
+def _decode_epoch_output(raw_out: bytes, buf_len: int, rc: int, expr: str) -> int:
+    if rc < 1 or rc > buf_len:
+        raise BloodCroniterError(
+            f"blood-croniter returned out-of-range length {rc} (buffer size {buf_len}) for {expr!r}"
+        )
+    if not all(48 <= b <= 57 for b in raw_out):
+        raise BloodCroniterError(
+            f"blood-croniter returned non-numeric output {raw_out!r} for {expr!r}"
+        )
+    try:
+        return int(raw_out.decode("ascii"))
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise BloodCroniterError(
+            f"blood-croniter returned invalid ASCII timestamp {raw_out!r} for {expr!r}"
+        ) from exc
+
+
 def _call_step(fn_name: str, expr: str, base_epoch: int, lib: Optional[ctypes.CDLL]) -> int:
     if isinstance(base_epoch, bool) or not isinstance(base_epoch, int):
         raise TypeError(f"base_epoch must be int, got {type(base_epoch).__name__}")
-    if base_epoch < 0:
+    if base_epoch < 0 or base_epoch > _MAX_EPOCH:
         raise InvalidEpochError(_ERROR_MESSAGES[-4])
-    raw = _encode_expr(expr)
+    try:
+        raw = _encode_expr(expr)
+    except UnicodeEncodeError as exc:
+        raise InvalidCronError(f"{_ERROR_MESSAGES[-1]} (must be ASCII): {expr!r}") from exc
     handle = lib if lib is not None else load_library()
     buf = ctypes.create_string_buffer(32)
     fn = getattr(handle, fn_name)
@@ -183,7 +223,7 @@ def _call_step(fn_name: str, expr: str, base_epoch: int, lib: Optional[ctypes.CD
     _check_trap(handle)
     if rc < 0:
         _raise_for_code(rc, expr)
-    return int(buf.raw[:rc].decode("ascii"))
+    return _decode_epoch_output(buf.raw[:rc], len(buf), rc, expr)
 
 
 def next(expr: str, base_epoch: int, *, lib: Optional[ctypes.CDLL] = None) -> int:  # noqa: A001

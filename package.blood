@@ -1,11 +1,4 @@
-package croniter
-
-version = "0.1.0"
-edition = "2026"
-entry = "src/lib.blood"
-
-symbols = [
-    "cron_is_valid",
-    "cron_next",
-    "cron_prev",
-]
+Package {
+    name: "croniter"
+    ffi: Ffi { symbols: ["cron_*"] }
+}
