@@ -71,8 +71,17 @@ export async function loadCroniter(source = "./croniter.wasm", imports = {}) {
     return ptr;
   }
 
-  function decodeEpoch(ptr, rc, outLen, expr) {
-    if (rc < 1 || rc > outLen) {
+  function checkTrap() {
+    if (typeof instance.exports.blood_last_trap_code === "function") {
+      const code = Number(instance.exports.blood_last_trap_code());
+      if (code !== 0) {
+        throw new Error(`Blood WASM trap code ${code}`);
+      }
+    }
+  }
+
+  function decodeEpoch(ptr, rc, outLen, expr, returnBigInt) {
+    if (!Number.isInteger(rc) || rc < 1 || rc > outLen) {
       throw new Error(`cron returned out-of-range length ${rc} (max ${outLen}) for ${JSON.stringify(expr)}`);
     }
     if (ptr + rc > memory.buffer.byteLength) {
@@ -84,10 +93,15 @@ export async function loadCroniter(source = "./croniter.wasm", imports = {}) {
         throw new Error(`cron returned non-numeric output for ${JSON.stringify(expr)}`);
       }
     }
-    return Number(decoder.decode(slice));
+    const text = decoder.decode(slice);
+    const value = BigInt(text);
+    if (returnBigInt || value > BigInt(Number.MAX_SAFE_INTEGER)) {
+      return value;
+    }
+    return Number(value);
   }
 
-  function withExpr(expr, fn) {
+  function withExpr(expr, returnBigInt, fn) {
     if (typeof expr !== "string") {
       throw new TypeError(`cron expression must be string, got ${typeof expr}`);
     }
@@ -99,7 +113,8 @@ export async function loadCroniter(source = "./croniter.wasm", imports = {}) {
       outPtr = allocBytes(outLen);
       new Uint8Array(memory.buffer).set(encoded, exprPtr);
       const rc = fn(exprPtr, encoded.length, outPtr, outLen);
-      return decodeEpoch(outPtr, rc, outLen, expr);
+      checkTrap();
+      return decodeEpoch(outPtr, rc, outLen, expr, returnBigInt);
     } finally {
       if (outPtr > 0) {
         blood_free(outPtr, outLen);
@@ -122,14 +137,17 @@ export async function loadCroniter(source = "./croniter.wasm", imports = {}) {
           throw new Error("WASM linear memory is too small for expression.");
         }
         new Uint8Array(memory.buffer).set(encoded, exprPtr);
-        return cron_is_valid(exprPtr, encoded.length) === 1;
+        const rc = cron_is_valid(exprPtr, encoded.length);
+        checkTrap();
+        return rc === 1;
       } finally {
         blood_free(exprPtr, allocSize);
       }
     },
     next(expr, baseEpoch) {
       const epoch = validateEpoch(baseEpoch);
-      return withExpr(expr, (ep, el, op, ol) => {
+      const wantBigInt = typeof baseEpoch === "bigint";
+      return withExpr(expr, wantBigInt, (ep, el, op, ol) => {
         const rc = cron_next(ep, el, epoch, op, ol);
         if (rc < 0) {
           throw new Error(`cron_next failed with code ${rc} for ${JSON.stringify(expr)}`);
@@ -139,7 +157,8 @@ export async function loadCroniter(source = "./croniter.wasm", imports = {}) {
     },
     prev(expr, baseEpoch) {
       const epoch = validateEpoch(baseEpoch);
-      return withExpr(expr, (ep, el, op, ol) => {
+      const wantBigInt = typeof baseEpoch === "bigint";
+      return withExpr(expr, wantBigInt, (ep, el, op, ol) => {
         const rc = cron_prev(ep, el, epoch, op, ol);
         if (rc < 0) {
           throw new Error(`cron_prev failed with code ${rc} for ${JSON.stringify(expr)}`);

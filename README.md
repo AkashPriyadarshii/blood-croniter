@@ -1,13 +1,13 @@
 <h1 align="center">blood-croniter</h1>
 
 <p align="center">
-  Python <code>croniter</code> &amp; JS <code>cron-parser</code> rebuilt in pure Blood — native <code>cdylib</code> + WASM
+  Python <code>croniter</code> and JS <code>cron-parser</code> rebuilt in pure Blood: native <code>cdylib</code> + WASM
 </p>
 
 <p align="center">
   <img alt="Blood 0.0.26" src="https://img.shields.io/badge/Blood-0.0.26-b91c1c?style=flat-square" />
   <img alt="caps: []" src="https://img.shields.io/badge/caps-%5B%5D-0f766e?style=flat-square" />
-  <img alt="Benchmarks: TBD — measured in CI" src="https://img.shields.io/badge/Benchmarks-TBD%20%E2%80%94%20measured%20in%20CI-475569?style=flat-square" />
+  <img alt="Benchmarks: TBD" src="https://img.shields.io/badge/Benchmarks-TBD-475569?style=flat-square" />
   <img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-2563eb?style=flat-square" />
 </p>
 
@@ -25,10 +25,10 @@
 
 | Engine | Implementation | Runtime Deps | Native / WASM | Throughput (`bench/benchmark.py`) |
 | --- | --- | --- | --- | --- |
-| `croniter` | Pure Python | `python-dateutil` | No / No | TBD — measured in CI |
-| `fast-croniter` | Rust (PyO3) | Compiled wheel | Native / No | TBD — measured in CI |
-| `cron-parser` | JavaScript | `luxon` | No / No | TBD — measured in CI |
-| **`blood-croniter`** | **Pure Blood `v0.0.26`** | **None** | **`cdylib` + `wasm32`** | **TBD — measured in CI** |
+| `croniter` | Pure Python | `python-dateutil` | No / No | TBD (run `bench/benchmark.py`) |
+| `fast-croniter` | Rust (PyO3) | Compiled wheel | Native / No | TBD (run `bench/benchmark.py`) |
+| `cron-parser` | JavaScript | `luxon` | No / No | TBD (run `bench/benchmark.py`) |
+| **`blood-croniter`** | **Pure Blood `v0.0.26`** | **None** | **`cdylib` + `wasm32`** | **TBD (run `bench/benchmark.py`)** |
 
 ## Supported Cron Syntax
 

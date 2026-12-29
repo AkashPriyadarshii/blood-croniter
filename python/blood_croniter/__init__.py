@@ -133,7 +133,7 @@ def _configure_library(lib: ctypes.CDLL) -> ctypes.CDLL:
     return lib
 
 
-_CACHED_LIB: Optional[ctypes.CDLL] = None
+_CACHED_LIB: Optional[tuple[Path, ctypes.CDLL]] = None
 _LIB_LOCK = threading.Lock()
 
 
@@ -153,19 +153,21 @@ def load_library(path: Optional[str | os.PathLike[str]] = None) -> ctypes.CDLL:
             raise LibraryNotFoundError(
                 f"{_build_hint()}\n(BLOOD_CRONITER_LIB does not exist: {lib_path})"
             )
+        resolved = lib_path.resolve()
         with _LIB_LOCK:
-            if _CACHED_LIB is None:
-                _CACHED_LIB = _configure_library(ctypes.CDLL(str(lib_path)))
-            return _CACHED_LIB
+            if _CACHED_LIB is None or _CACHED_LIB[0] != resolved:
+                _CACHED_LIB = (resolved, _configure_library(ctypes.CDLL(str(resolved))))
+            return _CACHED_LIB[1]
 
     with _LIB_LOCK:
         if _CACHED_LIB is not None:
-            return _CACHED_LIB
+            return _CACHED_LIB[1]
 
         for candidate in _candidate_paths():
             if candidate.is_file():
-                _CACHED_LIB = _configure_library(ctypes.CDLL(str(candidate)))
-                return _CACHED_LIB
+                resolved = candidate.resolve()
+                _CACHED_LIB = (resolved, _configure_library(ctypes.CDLL(str(resolved))))
+                return _CACHED_LIB[1]
 
     raise LibraryNotFoundError(_build_hint())
 

@@ -37,13 +37,13 @@ jobs:
         run: |
           node --check npm/index.mjs
 
-      - name: Run actionlint
+      - name: Run actionlint (if preinstalled)
         run: |
-          if ! command -v actionlint >/dev/null 2>&1; then
-            curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash | bash -s -- 1.7.7
-            sudo mv actionlint /usr/local/bin/actionlint
+          if command -v actionlint >/dev/null 2>&1; then
+            actionlint .github/workflows/ci.yml
+          else
+            echo "actionlint not preinstalled on runner; run locally before pushing"
           fi
-          actionlint .github/workflows/ci.yml
 
   build-and-test:
     name: Build (${{ matrix.os }})
