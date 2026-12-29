@@ -26,7 +26,7 @@ def bench_python_croniter() -> float | None:
     try:
         from croniter import croniter  # type: ignore[import-not-found]
     except ImportError:
-        print("skip  croniter (Python)    — not installed (pip install croniter)")
+        print("skip  croniter (Python)    - not installed (pip install croniter)")
         return None
     t0 = time.perf_counter()
     for _ in range(ITERATIONS):
@@ -40,7 +40,7 @@ def bench_fast_croniter() -> float | None:
     try:
         import fast_croniter  # type: ignore[import-not-found]
     except ImportError:
-        print("skip  fast-croniter (Rust) — not installed (pip install fast-croniter)")
+        print("skip  fast-croniter (Rust) - not installed (pip install fast-croniter)")
         return None
     t0 = time.perf_counter()
     for _ in range(ITERATIONS):
@@ -55,7 +55,7 @@ def bench_blood_croniter() -> float | None:
     try:
         lib = blood_croniter.load_library()
     except blood_croniter.LibraryNotFoundError:
-        print("skip  blood-croniter       — native lib not built (run blood build ...)")
+        print("skip  blood-croniter       - native lib not built (run blood build ...)")
         return None
     t0 = time.perf_counter()
     for _ in range(ITERATIONS):

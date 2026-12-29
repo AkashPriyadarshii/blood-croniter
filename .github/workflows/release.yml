@@ -129,7 +129,7 @@ jobs:
             esac
             gh release create "${TAG}" \
               --repo "${GITHUB_REPOSITORY}" \
-              --title "${TAG} — blood-croniter" \
+              --title "${TAG}: blood-croniter" \
               --generate-notes \
               "${flag}" \
               release-assets/*
