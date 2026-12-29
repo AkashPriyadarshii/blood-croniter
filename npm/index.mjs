@@ -48,7 +48,15 @@ export async function loadCroniter(source = "./croniter.wasm", imports = {}) {
   }
 
   const { instance } = await WebAssembly.instantiate(bytes, imports);
-  const { memory, blood_alloc, blood_free, cron_is_valid, cron_next, cron_prev } = instance.exports;
+  const {
+    memory,
+    __wasm_call_ctors,
+    blood_alloc,
+    blood_free,
+    cron_is_valid,
+    cron_next,
+    cron_prev,
+  } = instance.exports;
   if (!memory || !cron_is_valid || !cron_next || !cron_prev) {
     throw new Error(
       "Loaded WASM module is missing required exports (memory, cron_is_valid, cron_next, cron_prev)."
@@ -57,13 +65,16 @@ export async function loadCroniter(source = "./croniter.wasm", imports = {}) {
   if (typeof blood_alloc !== "function" || typeof blood_free !== "function") {
     throw new Error(ALLOC_HINT);
   }
+  if (typeof __wasm_call_ctors === "function") {
+    __wasm_call_ctors();
+  }
 
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
 
   function allocBytes(size) {
-    const ptr = Number(blood_alloc(size));
-    if (!Number.isInteger(ptr) || ptr <= 0 || ptr + size > memory.buffer.byteLength) {
+    const ptr = blood_alloc(size, 16) >>> 0;
+    if (ptr === 0 || ptr + size > memory.buffer.byteLength) {
       throw new Error(
         `WASM allocation out of bounds (ptr=${ptr}, size=${size}, memory=${memory.buffer.byteLength}).`
       );
@@ -76,6 +87,16 @@ export async function loadCroniter(source = "./croniter.wasm", imports = {}) {
       const code = Number(instance.exports.blood_last_trap_code());
       if (code !== 0) {
         throw new Error(`Blood WASM trap code ${code}`);
+      }
+      return;
+    }
+    if (typeof instance.exports.__blood_last_trap_ptr === "function") {
+      const trapPtr = instance.exports.__blood_last_trap_ptr() >>> 0;
+      if (trapPtr > 0 && trapPtr + 4 <= memory.buffer.byteLength) {
+        const code = new DataView(memory.buffer).getInt32(trapPtr, true);
+        if (code !== 0) {
+          throw new Error(`Blood WASM trap code ${code}`);
+        }
       }
     }
   }

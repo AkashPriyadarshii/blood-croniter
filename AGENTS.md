@@ -13,6 +13,6 @@ Zero-dependency cron expression engine written in Blood (`v0.0.26`), exporting a
 
 ## Rules
 - Pure Blood core in `src/lib.blood` with zero external dependencies and `namespace croniter`.
-- `let` bindings are mutable by default in Blood `v0.0.26` (no `let mut`); use `@derive(Copy)` (no `copy struct`); pass `mut out` at call sites taking `mut [u8]`.
+- `let` bindings are mutable by default in Blood `v0.0.26` (no `let mut`); use `@derive(Copy)` (no `copy struct`); use `mut out: [u8]` and pass `mut out` at call sites; use `u64` (no `usize`) and `.to_*()` conversions (no `as`).
 - Non-generic `@export` C-ABI functions with no `fails` clauses; return `>= 0` on success, negative on error.
 - Keep `python/blood_croniter` and `npm/` zero-dependency wrappers.

@@ -144,7 +144,7 @@ def load_library(path: Optional[str | os.PathLike[str]] = None) -> ctypes.CDLL:
         lib_path = Path(path)
         if not lib_path.is_file():
             raise LibraryNotFoundError(f"{_build_hint()}\n(missing explicit path: {lib_path})")
-        return _configure_library(ctypes.CDLL(str(lib_path)))
+        return _configure_library(ctypes.CDLL(str(lib_path.resolve())))
 
     env_path = os.environ.get("BLOOD_CRONITER_LIB")
     if env_path:

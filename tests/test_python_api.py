@@ -195,6 +195,20 @@ class TestLiveNativeAbi(unittest.TestCase):
         expected_mon = int(dt.datetime(2023, 11, 13, 0, 0, tzinfo=dt.timezone.utc).timestamp())
         self.assertEqual(blood_croniter.next("0 0 15 * 1", start, lib=lib), expected_mon)
 
+        # Edge cases: empty/invalid/step-0, leap day, no-match, epoch 0
+        self.assertFalse(blood_croniter.is_valid("", lib=lib))
+        self.assertFalse(blood_croniter.is_valid("*/0 * * * *", lib=lib))
+        self.assertFalse(blood_croniter.is_valid("* * * * 7", lib=lib))
+        leap_base = int(dt.datetime(2024, 2, 28, 23, 59, tzinfo=dt.timezone.utc).timestamp())
+        leap_exp = int(dt.datetime(2024, 2, 29, 0, 0, tzinfo=dt.timezone.utc).timestamp())
+        self.assertEqual(blood_croniter.next("0 0 29 2 *", leap_base, lib=lib), leap_exp)
+        with self.assertRaises(blood_croniter.NoMatchError):
+            blood_croniter.next("0 0 31 2 *", 1700000000, lib=lib)
+        with self.assertRaises(blood_croniter.NoMatchError):
+            blood_croniter.prev("* * * * *", 0, lib=lib)
+        with self.assertRaises(blood_croniter.InvalidCronError):
+            blood_croniter.next("bad", 1700000000, lib=lib)
+
 
 if __name__ == "__main__":
     unittest.main()

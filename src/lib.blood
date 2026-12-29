@@ -4,13 +4,14 @@ namespace croniter
 //
 // Exports native C-ABI symbols (cdylib + header) and wasm32-unknown-unknown cdylib:
 //   cron_is_valid(expr: [u8]) -> i32
-//   cron_next(expr: [u8], base_epoch: i64, out: mut [u8]) -> i32
-//   cron_prev(expr: [u8], base_epoch: i64, out: mut [u8]) -> i32
+//   cron_next(expr: [u8], base_epoch: i64, mut out: [u8]) -> i32
+//   cron_prev(expr: [u8], base_epoch: i64, mut out: [u8]) -> i32
 //
 // Blood v0.0.26 notes:
 //   - `let` bindings are mutable by default (do not use `let mut`).
 //   - Use `@derive(Copy)` (do not use `copy struct`).
-//   - Pass `mut out` at call sites taking `mut [u8]`.
+//   - Use `mut out: [u8]` in signatures and pass `mut out` at call sites.
+//   - Use `u64` (no `usize`) and `.to_i64()`/`.to_u8()`/`.to_i32()` (no `as`).
 //
 // Error codes:
 //   -1: invalid cron expression
@@ -30,8 +31,8 @@ pub struct DateTime {
 
 @derive(Copy)
 pub struct FieldSpan {
-    pub start: usize,
-    pub end: usize,
+    pub start: u64,
+    pub end: u64,
 }
 
 @derive(Copy)
@@ -47,7 +48,7 @@ pub struct CronFields {
 @derive(Copy)
 struct ParseU64Result {
     value: i64,
-    next_idx: usize,
+    next_idx: u64,
     ok: bool,
 }
 
@@ -64,11 +65,11 @@ fn is_digit(b: u8) -> bool {
     b >= 48 && b <= 57
 }
 
-fn is_wildcard(s: [u8], start: usize, end: usize) -> bool {
+fn is_wildcard(s: [u8], start: u64, end: u64) -> bool {
     end == start + 1 && s[start] == 42
 }
 
-fn skip_ws(s: [u8], idx: usize, end: usize) -> usize {
+fn skip_ws(s: [u8], idx: u64, end: u64) -> u64 {
     let i = idx;
     while i < end && is_ws(s[i]) {
         i = i + 1;
@@ -76,7 +77,7 @@ fn skip_ws(s: [u8], idx: usize, end: usize) -> usize {
     i
 }
 
-fn scan_token_end(s: [u8], idx: usize, end: usize) -> usize {
+fn scan_token_end(s: [u8], idx: u64, end: u64) -> u64 {
     let i = idx;
     while i < end && !is_ws(s[i]) {
         i = i + 1;
@@ -84,12 +85,12 @@ fn scan_token_end(s: [u8], idx: usize, end: usize) -> usize {
     i
 }
 
-fn parse_uint(s: [u8], idx: usize, end: usize) -> ParseU64Result {
+fn parse_uint(s: [u8], idx: u64, end: u64) -> ParseU64Result {
     let i = idx;
     let acc: i64 = 0;
     let seen = false;
     while i < end && is_digit(s[i]) {
-        let d = (s[i] - 48) as i64;
+        let d = (s[i] - 48).to_i64();
         let next_acc = acc * 10 + d;
         if next_acc > 1000000 {
             return ParseU64Result { value: 0, next_idx: i, ok: false };
@@ -101,7 +102,7 @@ fn parse_uint(s: [u8], idx: usize, end: usize) -> ParseU64Result {
     ParseU64Result { value: acc, next_idx: i, ok: seen }
 }
 
-fn find_byte(s: [u8], idx: usize, end: usize, target: u8) -> usize {
+fn find_byte(s: [u8], idx: u64, end: u64, target: u8) -> u64 {
     let i = idx;
     while i < end && s[i] != target {
         i = i + 1;
@@ -110,7 +111,7 @@ fn find_byte(s: [u8], idx: usize, end: usize, target: u8) -> usize {
 }
 
 // Validate one comma-separated item (e.g., "*", "*/5", "10", "1-5", "1-10/2", "5/15").
-fn validate_item(s: [u8], start: usize, end: usize, lo: i64, hi: i64) -> bool {
+fn validate_item(s: [u8], start: u64, end: u64, lo: i64, hi: i64) -> bool {
     if start >= end {
         return false;
     }
@@ -146,7 +147,7 @@ fn validate_item(s: [u8], start: usize, end: usize, lo: i64, hi: i64) -> bool {
         && second.value <= hi
 }
 
-fn validate_field_items(s: [u8], start: usize, end: usize, lo: i64, hi: i64) -> bool {
+fn validate_field_items(s: [u8], start: u64, end: u64, lo: i64, hi: i64) -> bool {
     if start >= end {
         return false;
     }
@@ -167,7 +168,7 @@ fn validate_field_items(s: [u8], start: usize, end: usize, lo: i64, hi: i64) -> 
     false
 }
 
-fn item_matches(s: [u8], start: usize, end: usize, lo: i64, hi: i64, val: i64) -> bool {
+fn item_matches(s: [u8], start: u64, end: u64, lo: i64, hi: i64, val: i64) -> bool {
     let slash = find_byte(s, start, end, 47); // '/'
     let has_step = slash < end;
     let range_end = if has_step { slash } else { end };
@@ -192,7 +193,7 @@ fn item_matches(s: [u8], start: usize, end: usize, lo: i64, hi: i64, val: i64) -
     }
 }
 
-fn field_matches_items(s: [u8], start: usize, end: usize, lo: i64, hi: i64, val: i64) -> bool {
+fn field_matches_items(s: [u8], start: u64, end: u64, lo: i64, hi: i64, val: i64) -> bool {
     let pos = start;
     while pos < end {
         let comma = find_byte(s, pos, end, 44); // ','
@@ -391,9 +392,9 @@ pub fn prev_after(expr: [u8], base_epoch: i64) -> i64 {
     search_prev(expr, cf, prev_min, floor)
 }
 
-fn count_digits(val: i64) -> usize {
+fn count_digits(val: i64) -> u64 {
     let v = val;
-    let count: usize = 1;
+    let count: u64 = 1;
     while v >= 10 {
         v = v / 10;
         count = count + 1;
@@ -401,26 +402,26 @@ fn count_digits(val: i64) -> usize {
     count
 }
 
-fn write_digits(val: i64, out: mut [u8], len: usize) {
+fn write_digits(val: i64, mut out: [u8], len: u64) {
     let v = val;
     let pos = len;
     while pos > 0 {
         pos = pos - 1;
-        out[pos] = ((v % 10) + 48) as u8;
+        out[pos] = ((v % 10) + 48).to_u8();
         v = v / 10;
     }
 }
 
-fn format_i64(val: i64, out: mut [u8]) -> i32 {
+fn format_i64(val: i64, mut out: [u8]) -> i32 {
     if val < 0 {
-        return val as i32;
+        return val.to_i32();
     }
     let len = count_digits(val);
     if out.len() < len {
         return -2;
     }
     write_digits(val, mut out, len);
-    len as i32
+    len.to_i32()
 }
 
 @export("cron_is_valid")
@@ -429,13 +430,13 @@ pub fn cron_is_valid(expr: [u8]) -> i32 {
 }
 
 @export("cron_next")
-pub fn cron_next(expr: [u8], base_epoch: i64, out: mut [u8]) -> i32 {
+pub fn cron_next(expr: [u8], base_epoch: i64, mut out: [u8]) -> i32 {
     let ts = next_after(expr, base_epoch);
     format_i64(ts, mut out)
 }
 
 @export("cron_prev")
-pub fn cron_prev(expr: [u8], base_epoch: i64, out: mut [u8]) -> i32 {
+pub fn cron_prev(expr: [u8], base_epoch: i64, mut out: [u8]) -> i32 {
     let ts = prev_after(expr, base_epoch);
     format_i64(ts, mut out)
 }
