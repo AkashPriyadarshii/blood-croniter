@@ -5,15 +5,19 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/AkashPriyadarshii/blood-croniter/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/AkashPriyadarshii/blood-croniter/actions/workflows/ci.yml/badge.svg" /></a>
+  <a href="https://awesome-blood.pages.dev/projects/AkashPriyadarshii/blood-croniter"><img alt="Awesome Blood Verified" src="https://awesome-blood.pages.dev/badges/AkashPriyadarshii/blood-croniter.svg" /></a>
+  <a href="https://github.com/AkashPriyadarshii/blood-croniter/releases"><img alt="Release" src="https://img.shields.io/github/v/release/AkashPriyadarshii/blood-croniter?include_prereleases&style=flat-square" /></a>
+  <a href="https://github.com/AkashPriyadarshii/blood-croniter/releases"><img alt="GitHub Downloads" src="https://img.shields.io/github/downloads/AkashPriyadarshii/blood-croniter/total?style=flat-square" /></a>
   <img alt="Blood 0.0.26" src="https://img.shields.io/badge/Blood-0.0.26-b91c1c?style=flat-square" />
   <img alt="caps: []" src="https://img.shields.io/badge/caps-%5B%5D-0f766e?style=flat-square" />
   <img alt="WASM: 9.4 KB (0 imports)" src="https://img.shields.io/badge/WASM-9.4%20KB%20(0%20imports)-7c3aed?style=flat-square" />
-  <img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-2563eb?style=flat-square" />
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-2563eb?style=flat-square" /></a>
 </p>
 
 ---
 
-> **Pre-alpha (`0.1.0`) & non-affiliation:** `blood-croniter` targets Blood `v0.0.26` and has not yet been published to PyPI or npm. Built and verified locally on Linux `aarch64` (`libcroniter.so`: `87 KB`, `croniter.wasm`: `9.4 KB`, `0` WASM imports, Python `ctypes` `13/13 OK`, Node WASM live OK). Not affiliated with `kiorky/croniter`, `fast-croniter`, `harrisiirak/cron-parser`, or the Blood compiler team.
+> **Pre-alpha (`0.2.0`) & non-affiliation:** `blood-croniter` targets Blood `v0.0.26` and has not yet been published to PyPI or npm (download prebuilt binaries and checksums from [GitHub Releases](https://github.com/AkashPriyadarshii/blood-croniter/releases)). Built and verified locally on Linux `aarch64` (`libcroniter.so`: `87 KB`, `croniter.wasm`: `9.4 KB`, `0` WASM imports, Python `ctypes` `13/13 OK`, Node WASM live OK). Not affiliated with `kiorky/croniter`, `fast-croniter`, `harrisiirak/cron-parser`, or the Blood compiler team.
 
 ## Why Blood?
 
@@ -53,6 +57,17 @@ Field bounds:
 - Day of week: `0..=6` (Sunday = `0`)
 
 When both day-of-month and day-of-week are restricted (neither is `*`), a date matches if **either** field matches (standard Vixie / `croniter` OR rule).
+
+## Prebuilt Release Artifacts
+
+Every tagged `v*.*.*` release builds and attaches verified binaries via [`.github/workflows/release.yml`](.github/workflows/release.yml):
+
+- Linux `x86_64`: `libcroniter.so` + `croniter.h`
+- macOS `arm64`: `libcroniter.dylib` + `croniter.h`
+- WebAssembly (`wasm32-unknown-unknown`, `0` imports): `croniter.wasm`
+- Checksums: `SHA256SUMS.txt`
+
+Download from [GitHub Releases](https://github.com/AkashPriyadarshii/blood-croniter/releases). PyPI and npm packages are not published yet.
 
 ## Build
 
