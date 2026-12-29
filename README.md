@@ -9,15 +9,28 @@
   <a href="https://awesome-blood.pages.dev/projects/AkashPriyadarshii/blood-croniter"><img alt="Awesome Blood Verified" src="https://awesome-blood.pages.dev/badges/AkashPriyadarshii/blood-croniter.svg" /></a>
   <a href="https://github.com/AkashPriyadarshii/blood-croniter/releases"><img alt="Release" src="https://img.shields.io/github/v/release/AkashPriyadarshii/blood-croniter?include_prereleases&style=flat-square" /></a>
   <a href="https://github.com/AkashPriyadarshii/blood-croniter/releases"><img alt="GitHub Downloads" src="https://img.shields.io/github/downloads/AkashPriyadarshii/blood-croniter/total?style=flat-square" /></a>
+  <a href="https://github.com/AkashPriyadarshii/blood-croniter/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/AkashPriyadarshii/blood-croniter?style=flat-square&label=stars" /></a>
   <img alt="Blood 0.0.26" src="https://img.shields.io/badge/Blood-0.0.26-b91c1c?style=flat-square" />
   <img alt="caps: []" src="https://img.shields.io/badge/caps-%5B%5D-0f766e?style=flat-square" />
   <img alt="WASM: 9.4 KB (0 imports)" src="https://img.shields.io/badge/WASM-9.4%20KB%20(0%20imports)-7c3aed?style=flat-square" />
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-2563eb?style=flat-square" /></a>
 </p>
 
+<p align="center">
+  <a href="#why-blood">Why</a> ·
+  <a href="#comparison">Benchmarks</a> ·
+  <a href="#prebuilt-release-artifacts">Artifacts</a> ·
+  <a href="#python-usage">Python</a> ·
+  <a href="#javascript--wasm-usage-nodejs-only">WASM</a> ·
+  <a href="#automation">Automation</a> ·
+  <a href="#limits-and-non-goals">Limits</a> ·
+  <a href="#ecosystem">Ecosystem</a>
+</p>
+
 ---
 
-> **Pre-alpha (`0.2.0`) & non-affiliation:** `blood-croniter` targets Blood `v0.0.26` and has not yet been published to PyPI or npm (download prebuilt binaries and checksums from [GitHub Releases](https://github.com/AkashPriyadarshii/blood-croniter/releases)). Built and verified locally on Linux `aarch64` (`libcroniter.so`: `87 KB`, `croniter.wasm`: `9.4 KB`, `0` WASM imports, Python `ctypes` `13/13 OK`, Node WASM live OK). Not affiliated with `kiorky/croniter`, `fast-croniter`, `harrisiirak/cron-parser`, or the Blood compiler team.
+> [!WARNING]
+> **Pre-alpha (`0.2.0`) & non-affiliation:** `blood-croniter` targets Blood `v0.0.26` and has not yet been published to PyPI or npm (download prebuilt binaries and checksums from [GitHub Releases](https://github.com/AkashPriyadarshii/blood-croniter/releases)). Built and verified locally on Linux `aarch64` (`libcroniter.so`: `87 KB`, `croniter.wasm`: `9.4 KB`, `0` WASM imports, Python `ctypes` `13/13 OK`, Node WASM live OK). Not affiliated with `kiorky/croniter`, `fast-croniter`, `harrisiirak/cron-parser`, or Anomaly (`anomalyco/blood`).
 
 ## Why Blood?
 
@@ -144,7 +157,43 @@ python3 bench/benchmark.py
 
 `blood` · `blood-lang` · `cron` · `croniter` · `cron-parser` · `c-abi` · `cdylib` · `wasm` · `webassembly` · `ctypes`
 
+## Automation
+
+- **Upstream Blood tracker ([`watch-blood.yml`](.github/workflows/watch-blood.yml)):** runs daily (`03:17 UTC`). On a new `anomalyco/blood` release, it builds `libcroniter.so` + `croniter.wasm` and runs the Python live ABI tests. On pass, it updates [`TESTED_BLOOD_VERSION`](TESTED_BLOOD_VERSION), this badge, and `setup-blood` pins in `ci.yml`/`release.yml`, and closes any prior failure issue for that tag. On fail, it keeps the pin and opens/updates one deduped issue.
+- **Artifact releases ([`release.yml`](.github/workflows/release.yml)):** pushing a `v*.*.*` tag (or dispatching `workflow_dispatch`) builds and attaches `libcroniter.so`, `libcroniter.dylib`, `croniter.h`, `croniter.wasm`, and `SHA256SUMS.txt`.
+- **Dependency updates ([`dependabot.yml`](.github/dependabot.yml)):** weekly PRs for pinned GitHub Actions, npm, and pip.
+
+## Limits and Non-Goals
+
+- **UTC only:** no IANA timezone/DST rules, no seconds field, no `@daily`/`@hourly` aliases, and no `L`/`W`/`#` extensions.
+- **Search horizon:** capped at 4 years to keep every call bounded.
+- **Not published to PyPI/npm yet:** use prebuilt GitHub Release binaries or build from source.
+- **No runtime fallback:** `load_library()` fails fast when no compiled shared library is available.
+
+## Ecosystem
+
+- [`awesome-blood`](https://github.com/AkashPriyadarshii/awesome-blood): live `blood check` CI compatibility matrix and SVG badges ([site](https://awesome-blood.pages.dev/))
+- [`setup-blood`](https://github.com/AkashPriyadarshii/setup-blood): 4-OS SHA-256-verified Blood GitHub Action ([Marketplace](https://github.com/marketplace/actions/setup-blood-verified))
+- [`blood-rrule`](https://github.com/AkashPriyadarshii/blood-rrule): zero-dependency RFC 5545 `RRULE` engine in Blood (`23 KB` WASM)
+- [`blood-jni-android`](https://github.com/AkashPriyadarshii/blood-jni-android): Kotlin/Android JNI bridge (`arm64-v8a`, 16 KB ELF aligned)
+- [`tdlib-android`](https://github.com/AkashPriyadarshii/tdlib-android): precompiled TDLib AARs for Android (4 ABIs)
+
 ## Governance & License
 
 - [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) · [NOTICE.md](NOTICE.md) · [CHANGELOG.md](CHANGELOG.md)
-- MIT — see [LICENSE](LICENSE).
+- MIT: see [LICENSE](LICENSE).
+
+## Star History
+
+<a href="https://star-history.com/#AkashPriyadarshii/blood-croniter&Date">
+  <img src="https://api.star-history.com/svg?repos=AkashPriyadarshii/blood-croniter&type=Date" alt="Star History Chart" width="100%" />
+</a>
+
+## Author & Support
+
+**Akash Priyadarshi**, Patna, Bihar, India · [Portfolio](https://akashpriyadarshi.is-a.dev) · [GitHub](https://github.com/AkashPriyadarshii) · [LinkedIn](https://linkedin.com/in/akashpriyadarshii) · [X](https://x.com/AkashPdarshii)
+
+<p>
+  <a href="https://github.com/sponsors/AkashPriyadarshii"><img alt="GitHub Sponsors" src="https://img.shields.io/badge/GitHub%20Sponsors-ea4aaa?style=flat-square&logo=githubsponsors&logoColor=white" /></a>
+  <a href="https://buymeacoffee.com/AkashPriyadarshi"><img alt="Buy Me a Coffee" src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=flat-square&logo=buy-me-a-coffee&logoColor=black" /></a>
+</p>
