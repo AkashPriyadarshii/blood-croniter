@@ -12,7 +12,7 @@
   <a href="https://github.com/AkashPriyadarshii/blood-croniter/releases"><img alt="GitHub Downloads" src="https://img.shields.io/github/downloads/AkashPriyadarshii/blood-croniter/total?style=flat-square" /></a>
   <a href="https://github.com/AkashPriyadarshii/blood-croniter/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/AkashPriyadarshii/blood-croniter?style=flat-square&label=stars" /></a>
   <br />
-  <img alt="Blood 0.0.26" src="https://img.shields.io/badge/Blood-0.0.26-b91c1c?style=flat-square" />
+  <img alt="Blood 0.0.28" src="https://img.shields.io/badge/Blood-0.0.28-b91c1c?style=flat-square" />
   <img alt="caps: []" src="https://img.shields.io/badge/caps-%5B%5D-0f766e?style=flat-square" />
   <img alt="WASM: 9.4 KB (0 imports)" src="https://img.shields.io/badge/WASM-9.4%20KB%20(0%20imports)-7c3aed?style=flat-square" />
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-2563eb?style=flat-square" /></a>
@@ -32,7 +32,7 @@
 ---
 
 > [!WARNING]
-> **Pre-alpha (`0.2.0`) & non-affiliation:** `blood-croniter` targets Blood `v0.0.26` and has not yet been published to PyPI or npm (download prebuilt binaries and checksums from [GitHub Releases](https://github.com/AkashPriyadarshii/blood-croniter/releases)). Built and verified locally on Linux `aarch64` (`libcroniter.so`: `87 KB`, `croniter.wasm`: `9.4 KB`, `0` WASM imports, Python `ctypes` `13/13 OK`, Node WASM live OK). Not affiliated with `kiorky/croniter`, `fast-croniter`, `harrisiirak/cron-parser`, or Anomaly (`anomalyco/blood`).
+> **Pre-alpha (`0.2.0`) & non-affiliation:** `blood-croniter` targets Blood `v0.0.28` and has not yet been published to PyPI or npm (download prebuilt binaries and checksums from [GitHub Releases](https://github.com/AkashPriyadarshii/blood-croniter/releases)). Built and verified locally on Linux `aarch64` (`libcroniter.so`: `87 KB`, `croniter.wasm`: `9.4 KB`, `0` WASM imports, Python `ctypes` `13/13 OK`, Node WASM live OK). Not affiliated with `kiorky/croniter`, `fast-croniter`, `harrisiirak/cron-parser`, or Anomaly (`anomalyco/blood`).
 
 ## Why Blood?
 
@@ -42,15 +42,15 @@
 
 ## Comparison
 
-Measured on **2026-12-29** on Linux `aarch64` (`6.1.172-android14`, 4x Cortex-A720 up to 2.0 GHz + 4x Cortex-X4 up to 3.4 GHz), Python `3.12.16` (throwaway `uv` venv), Node `v26.15.1`, Blood `0.0.26`. Raw machine-readable output: [`bench/results-aarch64.json`](bench/results-aarch64.json).
+Measured on **2026-12-29** on Linux `aarch64` (`6.1.172-android14`, 4x Cortex-A720 up to 2.0 GHz + 4x Cortex-X4 up to 3.4 GHz), Python `3.12.16` (throwaway `uv` venv), Node `v26.15.1`, Blood `0.0.28`. Raw machine-readable output: [`bench/results-aarch64.json`](bench/results-aarch64.json).
 
 | Engine | Implementation | Runtime Deps | Native / WASM | Median (20k `next()` calls) | Throughput | vs `croniter` |
 | --- | --- | --- | --- | --- | --- | --- |
 | `croniter` `8.0.1` | Pure Python | `python-dateutil`, `tzdata` | No / No | `812.27 ms` (min `811.72 ms`) | `24,622 ops/s` | `1.00x` |
 | `fast-croniter` `0.2.0` | Rust (PyO3) | `python-dateutil`, `abi3` wheel | Native / No | `52.96 ms` (min `52.84 ms`) | `377,661 ops/s` | `15.34x` |
 | `cron-parser` | JavaScript | `luxon` | No / No | TBD | TBD | TBD |
-| **`blood-croniter` (native)** | **Pure Blood `v0.0.26`** | **None** | **`87 KB` `.so` (`ctypes`)** | **`84.53 ms` (min `83.78 ms`)** | **`236,596 ops/s`** | **`9.61x`** |
-| **`blood-croniter` (WASM)** | **Pure Blood `v0.0.26`** | **None** | **`9.4 KB` `.wasm` (0 imports, Node ESM)** | **`47.60 ms` (min `40.66 ms`)** | **`420,182 ops/s`** | **`17.07x`** |
+| **`blood-croniter` (native)** | **Pure Blood `v0.0.28`** | **None** | **`87 KB` `.so` (`ctypes`)** | **`84.53 ms` (min `83.78 ms`)** | **`236,596 ops/s`** | **`9.61x`** |
+| **`blood-croniter` (WASM)** | **Pure Blood `v0.0.28`** | **None** | **`9.4 KB` `.wasm` (0 imports, Node ESM)** | **`47.60 ms` (min `40.66 ms`)** | **`420,182 ops/s`** | **`17.07x`** |
 
 Methodology: 4 expressions (`*/5 * * * *`, `0 9-17 * * 1-5`, `15,45 */2 1,15 * *`, `0 0 1 1 *`) from `base_epoch = 1700000000`, `5,000` iterations each (`20,000` `next()` calls per pass), `400` warmup calls, `3` passes. All four engines matched identically on every expression (`1700000100`, `1700038800`, `1700007300`, `1704067200`). Python passes ran `gc.collect()` before timing and disabled GC inside the timed loop; Node ran `globalThis.gc()` via `--expose-gc` before each pass (V8 GC remained active during the loop). `blood-croniter` native timings include per-call `ctypes` buffer allocation and ASCII encoding/decoding; WASM timings include per-call `blood_alloc`/`blood_free` and UTF-8 encode/decode in `npm/index.mjs`. Pass-to-pass spread on Node WASM (`53.34` -> `47.60` -> `40.66 ms`) reflects V8 tier-up during early passes.
 
@@ -86,7 +86,7 @@ Download from [GitHub Releases](https://github.com/AkashPriyadarshii/blood-croni
 
 ## Build
 
-Requires Blood `v0.0.26` (installed via `AkashPriyadarshii/setup-blood` in CI). Linux WASM builds also require `lld` (`wasm-ld`).
+Requires Blood `v0.0.28` (installed via `AkashPriyadarshii/setup-blood` in CI). Linux WASM builds also require `lld` (`wasm-ld`).
 
 ```bash
 # Native shared library + C header
