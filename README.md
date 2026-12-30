@@ -1,5 +1,3 @@
-[![BloodPkg](https://bloodpkg.org/badge/akashpriyadarshii/blood-croniter.svg)](https://bloodpkg.org/pkg/akashpriyadarshii/blood-croniter/)
-
 <h1 align="center">blood-croniter</h1>
 
 <p align="center">
@@ -9,9 +7,11 @@
 <p align="center">
   <a href="https://github.com/AkashPriyadarshii/blood-croniter/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/AkashPriyadarshii/blood-croniter/actions/workflows/ci.yml/badge.svg" /></a>
   <a href="https://awesome-blood.pages.dev/projects/AkashPriyadarshii/blood-croniter"><img alt="Awesome Blood Verified" src="https://awesome-blood.pages.dev/badges/AkashPriyadarshii/blood-croniter.svg" /></a>
+  <a href="https://bloodpkg.org/pkg/akashpriyadarshii/blood-croniter/"><img alt="BloodPkg" src="https://bloodpkg.org/badge/akashpriyadarshii/blood-croniter.svg" /></a>
   <a href="https://github.com/AkashPriyadarshii/blood-croniter/releases"><img alt="Release" src="https://img.shields.io/github/v/release/AkashPriyadarshii/blood-croniter?include_prereleases&style=flat-square" /></a>
   <a href="https://github.com/AkashPriyadarshii/blood-croniter/releases"><img alt="GitHub Downloads" src="https://img.shields.io/github/downloads/AkashPriyadarshii/blood-croniter/total?style=flat-square" /></a>
   <a href="https://github.com/AkashPriyadarshii/blood-croniter/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/AkashPriyadarshii/blood-croniter?style=flat-square&label=stars" /></a>
+  <br />
   <img alt="Blood 0.0.26" src="https://img.shields.io/badge/Blood-0.0.26-b91c1c?style=flat-square" />
   <img alt="caps: []" src="https://img.shields.io/badge/caps-%5B%5D-0f766e?style=flat-square" />
   <img alt="WASM: 9.4 KB (0 imports)" src="https://img.shields.io/badge/WASM-9.4%20KB%20(0%20imports)-7c3aed?style=flat-square" />
