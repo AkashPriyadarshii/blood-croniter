@@ -1,3 +1,5 @@
+[![BloodPkg](https://bloodpkg.org/badge/akashpriyadarshii/blood-croniter.svg)](https://bloodpkg.org/pkg/akashpriyadarshii/blood-croniter/)
+
 <h1 align="center">blood-croniter</h1>
 
 <p align="center">
