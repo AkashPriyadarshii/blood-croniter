@@ -82,10 +82,19 @@ export async function loadCroniter(source = "./croniter.wasm", imports = {}) {
     return ptr;
   }
 
+  let retired = false;
+
+  function ensureActive() {
+    if (retired) {
+      throw new Error("Blood WASM instance was retired after a trap; recreate it with loadCroniter().");
+    }
+  }
+
   function checkTrap() {
     if (typeof instance.exports.blood_last_trap_code === "function") {
       const code = Number(instance.exports.blood_last_trap_code());
       if (code !== 0) {
+        retired = true;
         throw new Error(`Blood WASM trap code ${code}`);
       }
       return;
@@ -95,6 +104,7 @@ export async function loadCroniter(source = "./croniter.wasm", imports = {}) {
       if (trapPtr > 0 && trapPtr + 4 <= memory.buffer.byteLength) {
         const code = new DataView(memory.buffer).getInt32(trapPtr, true);
         if (code !== 0) {
+          retired = true;
           throw new Error(`Blood WASM trap code ${code}`);
         }
       }
@@ -123,6 +133,7 @@ export async function loadCroniter(source = "./croniter.wasm", imports = {}) {
   }
 
   function withExpr(expr, returnBigInt, fn) {
+    ensureActive();
     if (typeof expr !== "string") {
       throw new TypeError(`cron expression must be string, got ${typeof expr}`);
     }
@@ -130,39 +141,65 @@ export async function loadCroniter(source = "./croniter.wasm", imports = {}) {
     const outLen = 32;
     const exprPtr = allocBytes(Math.max(1, encoded.length));
     let outPtr = 0;
+    let trapped = false;
     try {
       outPtr = allocBytes(outLen);
       new Uint8Array(memory.buffer).set(encoded, exprPtr);
-      const rc = fn(exprPtr, encoded.length, outPtr, outLen);
-      checkTrap();
+      let rc;
+      try {
+        rc = fn(exprPtr, encoded.length, outPtr, outLen);
+        checkTrap();
+      } catch (err) {
+        if (err instanceof WebAssembly.RuntimeError || retired) {
+          trapped = true;
+          retired = true;
+        }
+        throw err;
+      }
       return decodeEpoch(outPtr, rc, outLen, expr, returnBigInt);
     } finally {
-      if (outPtr > 0) {
-        blood_free(outPtr, outLen);
+      // Blood v0.0.27 retires freestanding wasm32 instances on trap; calling blood_free would re-trap.
+      if (!trapped) {
+        if (outPtr > 0) {
+          blood_free(outPtr, outLen);
+        }
+        blood_free(exprPtr, Math.max(1, encoded.length));
       }
-      blood_free(exprPtr, Math.max(1, encoded.length));
     }
   }
 
   return {
     exports: instance.exports,
     isValid(expr) {
+      ensureActive();
       if (typeof expr !== "string") {
         throw new TypeError(`cron expression must be string, got ${typeof expr}`);
       }
       const encoded = encoder.encode(expr);
       const allocSize = Math.max(1, encoded.length);
       const exprPtr = allocBytes(allocSize);
+      let trapped = false;
       try {
         if (exprPtr + encoded.length > memory.buffer.byteLength) {
           throw new Error("WASM linear memory is too small for expression.");
         }
         new Uint8Array(memory.buffer).set(encoded, exprPtr);
-        const rc = cron_is_valid(exprPtr, encoded.length);
-        checkTrap();
+        let rc;
+        try {
+          rc = cron_is_valid(exprPtr, encoded.length);
+          checkTrap();
+        } catch (err) {
+          if (err instanceof WebAssembly.RuntimeError || retired) {
+            trapped = true;
+            retired = true;
+          }
+          throw err;
+        }
         return rc === 1;
       } finally {
-        blood_free(exprPtr, allocSize);
+        if (!trapped) {
+          blood_free(exprPtr, allocSize);
+        }
       }
     },
     next(expr, baseEpoch) {
